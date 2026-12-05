@@ -1152,6 +1152,45 @@ export async function tithesByMemberMonth(ym) {
     .sort((a, b) => a.name.localeCompare(b.name))
 }
 
+// Progresso de quitação do terreno (da recorrente parcelada "terreno").
+export async function landPaymentProgress() {
+  const [{ data: rec, error: e1 }, { data: pays, error: e2 }] = await Promise.all([
+    supabase.from('recurring_expenses').select('amount, installments_total, due_day').ilike('description', '%terreno%').limit(1),
+    supabase.from('payables').select('amount, status, competency, due_date').ilike('category', '%terreno%')
+  ])
+  if (e1) throw e1
+  if (e2) throw e2
+  const r = rec && rec[0]
+  if (!r) return null
+  const total = Number(r.amount) * (r.installments_total || 0)
+  const pagas = (pays || []).filter((p) => p.status === 'Pago')
+  const pago = pagas.reduce((s, p) => s + Number(p.amount), 0)
+  return {
+    total, pago, falta: total - pago, pct: total ? pago / total : 0,
+    valorParcela: Number(r.amount), parcelasTotal: r.installments_total || 0,
+    parcelasPagas: pagas.length, parcelasFaltam: (r.installments_total || 0) - pagas.length
+  }
+}
+
+// Fidelidade no dízimo: quantos membros dizimaram em TODOS os últimos 3 e 6 meses.
+export async function tithingFidelity() {
+  const m6 = previousMonths(6) // meses fechados (exclui o mês atual, que está incompleto)
+  const m3 = m6.slice(3)
+  const [{ data, error }, { count }] = await Promise.all([
+    supabase.from('transactions').select('member_id, date, competency').eq('type', 'Receita').eq('category', 'Dízimos').eq('off_cash', false),
+    supabase.from('members').select('id', { count: 'exact', head: true }).eq('active', true)
+  ])
+  if (error) throw error
+  const byMember = {}
+  ;(data || []).forEach((t) => {
+    if (!t.member_id) return
+    const m = t.competency || (t.date || '').slice(0, 7)
+    ;(byMember[t.member_id] = byMember[t.member_id] || new Set()).add(m)
+  })
+  const fieis = (ms) => Object.values(byMember).filter((set) => ms.every((m) => set.has(m))).length
+  return { fieis3: fieis(m3), fieis6: fieis(m6), ativos: count || 0, meses3: m3, meses6: m6 }
+}
+
 // Dízimo de UM membro nos 12 meses de um ano (para o histórico anual impresso).
 export async function memberTithesYear(memberId, year) {
   const { data, error } = await supabase

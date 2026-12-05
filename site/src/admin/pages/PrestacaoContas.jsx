@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { contributionBuckets, financialPeople, financialReport, formatMoney, monthlySeries, tithesOfferingsMonthly } from '../api'
+import { categoryFunds, contributionBuckets, financialPeople, financialReport, formatMoney, landPaymentProgress, monthlySeries, tithesOfferingsMonthly, tithingFidelity } from '../api'
 import { APP_NAME } from '../brand'
 import { exportXlsSections } from '../exportXls'
 import { printHtml } from '../printDoc'
@@ -42,6 +42,9 @@ export default function PrestacaoContas() {
   const [series, setSeries] = useState(null)
   const [dzof, setDzof] = useState(null)
   const [buckets, setBuckets] = useState(null)
+  const [funds, setFunds] = useState(null)
+  const [land, setLand] = useState(null)
+  const [fidel, setFidel] = useState(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
@@ -62,15 +65,19 @@ export default function PrestacaoContas() {
     setError('')
     try {
       const pp = prevPeriod()
-      const [r, p, s, prevR, dz, bk] = await Promise.all([
+      const [r, p, s, prevR, dz, bk, fd, ld, fi] = await Promise.all([
         financialReport(period.from, period.to),
         financialPeople(period.from, period.to),
         monthlySeries(3),
         financialReport(pp.range.from, pp.range.to),
         tithesOfferingsMonthly(6),
-        contributionBuckets(period.from, period.to)
+        contributionBuckets(period.from, period.to),
+        categoryFunds(),
+        landPaymentProgress(),
+        tithingFidelity()
       ])
       setRep(r); setPeople(p); setSeries(s); setPrev({ ...prevR, label: pp.label }); setDzof(dz); setBuckets(bk)
+      setFunds(fd); setLand(ld); setFidel(fi)
     } catch (e) {
       setError(e.message)
     } finally {
@@ -287,6 +294,58 @@ export default function PrestacaoContas() {
                 </div>
               </div>
               <small className="muted">% dos obreiros que dizimam: <b>{pct(people.obreirosDizimistas, people.obreiros)}</b></small>
+            </div>
+          )}
+
+          {fidel && (
+            <div className="card">
+              <h2>Fidelidade no dízimo</h2>
+              <small>Membros que dizimaram em <b>todos</b> os meses do período.</small>
+              <div className="kpis" style={{ marginTop: 8 }}>
+                <div className="kpi">Fiéis — últimos 3 meses<div className="value">{fidel.fieis3}</div></div>
+                <div className="kpi">Fiéis — últimos 6 meses<div className="value">{fidel.fieis6}</div></div>
+                <div className="kpi">de {fidel.ativos} ativos<div className="value">{pct(fidel.fieis3, fidel.ativos)}</div></div>
+              </div>
+            </div>
+          )}
+
+          {land && land.total > 0 && (
+            <div className="card">
+              <h2>Quitação do terreno</h2>
+              <div style={{ background: '#eee', borderRadius: 8, height: 26, overflow: 'hidden', marginTop: 8 }}>
+                <div style={{ width: `${(land.pct * 100).toFixed(1)}%`, background: PALETTE[5], height: 26, display: 'flex', alignItems: 'center', justifyContent: 'flex-end', color: '#fff', fontWeight: 'bold', fontSize: 13, paddingRight: 8, minWidth: 40 }}>
+                  {(land.pct * 100).toFixed(1).replace('.', ',')}%
+                </div>
+              </div>
+              <div className="kpis" style={{ marginTop: 10 }}>
+                <div className="kpi">Pago<div className="value">{money(land.pago)}</div></div>
+                <div className="kpi">Falta<div className="value">{money(land.falta)}</div></div>
+                <div className="kpi">Parcelas<div className="value">{land.parcelasPagas}/{land.parcelasTotal}</div></div>
+              </div>
+              <small className="muted">Faltam <b>{land.parcelasFaltam}</b> parcelas de {money(land.valorParcela)}.</small>
+            </div>
+          )}
+
+          {funds && funds.length > 0 && (
+            <div className="card">
+              <h2>Caixa de eventos / fundos</h2>
+              <div className="table-wrap" style={{ marginTop: 8 }}>
+                <table>
+                  <thead>
+                    <tr><th>Evento/Fundo</th><th style={{ textAlign: 'right' }}>Arrecadado</th><th style={{ textAlign: 'right' }}>Gasto</th><th style={{ textAlign: 'right' }}>Em caixa</th></tr>
+                  </thead>
+                  <tbody>
+                    {funds.map((f) => (
+                      <tr key={f.name}>
+                        <td>{f.name}</td>
+                        <td style={{ textAlign: 'right' }}>{money(f.receitas)}</td>
+                        <td style={{ textAlign: 'right' }}>{money(f.despesas)}</td>
+                        <td style={{ textAlign: 'right', fontWeight: 'bold' }}>{money(f.saldo)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </div>
           )}
         </>
