@@ -1148,7 +1148,11 @@ export async function tithesByMemberMonth(ym) {
     b.items.push({ date: t.date, amount: Number(t.amount) })
   })
   return Object.values(byMember)
-    .map((m) => ({ ...m, items: m.items.sort((a, b) => a.date.localeCompare(b.date)) }))
+    .map((m) => {
+      const items = m.items.sort((a, b) => a.date.localeCompare(b.date))
+      // Última data de dízimo no mês (usada no comprovante quando há mais de um lançamento).
+      return { ...m, items, lastDate: items.length ? items[items.length - 1].date : null }
+    })
     .sort((a, b) => a.name.localeCompare(b.name))
 }
 
@@ -1210,6 +1214,11 @@ export async function memberTithesYear(memberId, year) {
     months[idx].total += Number(t.amount)
     months[idx].count++
     months[idx].items.push({ date: t.date, amount: Number(t.amount) })
+  })
+  // Última data de dízimo de cada mês (quando há mais de um lançamento).
+  months.forEach((m) => {
+    m.items.sort((a, b) => a.date.localeCompare(b.date))
+    m.lastDate = m.items.length ? m.items[m.items.length - 1].date : null
   })
   return months
 }
