@@ -1152,6 +1152,29 @@ export async function tithesByMemberMonth(ym) {
     .sort((a, b) => a.name.localeCompare(b.name))
 }
 
+// Dízimo de UM membro nos 12 meses de um ano (para o histórico anual impresso).
+export async function memberTithesYear(memberId, year) {
+  const { data, error } = await supabase
+    .from('transactions')
+    .select('amount, date, competency')
+    .eq('type', 'Receita')
+    .eq('category', 'Dízimos')
+    .eq('off_cash', false)
+    .eq('member_id', memberId)
+  if (error) throw error
+  const months = Array.from({ length: 12 }, (_, i) => ({ ym: `${year}-${String(i + 1).padStart(2, '0')}`, total: 0, count: 0, items: [] }))
+  ;(data || []).forEach((t) => {
+    const ym = t.competency || (t.date || '').slice(0, 7)
+    if (!ym.startsWith(year + '-')) return
+    const idx = Number(ym.slice(5, 7)) - 1
+    if (idx < 0 || idx > 11) return
+    months[idx].total += Number(t.amount)
+    months[idx].count++
+    months[idx].items.push({ date: t.date, amount: Number(t.amount) })
+  })
+  return months
+}
+
 // Link compartilhável válido por 7 dias (para enviar a contador/auditor).
 export async function receiptShareUrl(path) {
   const { data, error } = await supabase.storage
