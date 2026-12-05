@@ -1102,6 +1102,29 @@ export async function contributionBuckets(from, to) {
   return counts
 }
 
+// Dízimo por membro em um mês de referência (competency; cai no mês da data se vazio).
+// Para o histórico impresso de cada membro.
+export async function tithesByMemberMonth(ym) {
+  const { data, error } = await supabase
+    .from('transactions')
+    .select('member_id, amount, date, competency, member:members(name)')
+    .eq('type', 'Receita')
+    .eq('category', 'Dízimos')
+    .eq('off_cash', false)
+  if (error) throw error
+  const inMonth = (t) => (t.competency ? t.competency === ym : (t.date || '').slice(0, 7) === ym)
+  const byMember = {}
+  ;(data || []).forEach((t) => {
+    if (!t.member_id || !inMonth(t)) return
+    const b = (byMember[t.member_id] = byMember[t.member_id] || { id: t.member_id, name: t.member?.name || '—', total: 0, items: [] })
+    b.total += Number(t.amount)
+    b.items.push({ date: t.date, amount: Number(t.amount) })
+  })
+  return Object.values(byMember)
+    .map((m) => ({ ...m, items: m.items.sort((a, b) => a.date.localeCompare(b.date)) }))
+    .sort((a, b) => a.name.localeCompare(b.name))
+}
+
 // Link compartilhável válido por 7 dias (para enviar a contador/auditor).
 export async function receiptShareUrl(path) {
   const { data, error } = await supabase.storage

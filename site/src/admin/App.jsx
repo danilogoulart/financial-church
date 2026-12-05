@@ -11,6 +11,7 @@ import Members from './pages/Members.jsx'
 import Credentials from './pages/Credentials.jsx'
 import MemberReports from './pages/MemberReports.jsx'
 import Attendance from './pages/Attendance.jsx'
+import TithesByMember from './pages/TithesByMember.jsx'
 import Transactions from './pages/Transactions.jsx'
 import Payables from './pages/Payables.jsx'
 import Recurring from './pages/Recurring.jsx'
@@ -61,6 +62,7 @@ const GROUPS = [
       { id: 'members', label: '👤 Membros', Component: Members },
       { id: 'credentials', label: '🪪 Credenciais', Component: Credentials },
       { id: 'attendance', label: '✅ QR de Presença', Component: Attendance, roles: ['admin', 'presidencia', 'secretaria'] },
+      { id: 'tithes-member', label: '🧾 Dízimo por Membro', Component: TithesByMember, roles: ['admin', 'presidencia', 'tesoureiro', 'consulta'] },
       { id: 'member-reports', label: '📊 Relatórios de Membros', Component: MemberReports }
     ]
   },
