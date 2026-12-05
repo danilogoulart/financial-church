@@ -19,6 +19,7 @@ import CashBook from './pages/CashBook.jsx'
 import Reports from './pages/Reports.jsx'
 import FinancialReport from './pages/FinancialReport.jsx'
 import PrestacaoContas from './pages/PrestacaoContas.jsx'
+import EventFund from './pages/EventFund.jsx'
 import Dashboard from './pages/Dashboard.jsx'
 import Settings from './pages/Settings.jsx'
 import { SitePosts, SiteEvents, SiteStudies, SitePages, SiteCarousel, SiteContribute } from './pages/Site.jsx'
@@ -51,6 +52,7 @@ const GROUPS = [
       { id: 'reports', label: '📑 Relatórios', Component: Reports },
       { id: 'financial-report', label: '🧾 Relatório Financeiro', Component: FinancialReport },
       { id: 'prestacao-contas', label: '📊 Prestação de Contas', Component: PrestacaoContas },
+      { id: 'event-fund', label: '🎉 Caixa de Eventos', Component: EventFund },
       { id: 'dashboard', label: '📊 Dashboard', Component: Dashboard }
     ]
   },

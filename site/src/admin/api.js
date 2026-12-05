@@ -1102,6 +1102,33 @@ export async function contributionBuckets(from, to) {
   return counts
 }
 
+// Caixa de eventos/fundos: categorias que existem como RECEITA e DESPESA ao mesmo
+// tempo são tratadas como "fundo" (ex.: Confraternização). Saldo = arrecadado - gasto.
+export async function categoryFunds() {
+  const [{ data: cats, error: e1 }, { data: txs, error: e2 }] = await Promise.all([
+    supabase.from('categories').select('kind, name'),
+    supabase.from('transactions').select('type, category, amount, date, observation, member:members(name)').eq('off_cash', false)
+  ])
+  if (e1) throw e1
+  if (e2) throw e2
+  const inc = new Set((cats || []).filter((c) => c.kind === 'income').map((c) => c.name))
+  const exp = new Set((cats || []).filter((c) => c.kind === 'expense').map((c) => c.name))
+  const funds = [...inc].filter((n) => exp.has(n))
+  return funds.map((name) => {
+    const items = (txs || []).filter((t) => t.category === name)
+    const receitas = items.filter((t) => t.type === 'Receita').reduce((s, t) => s + Number(t.amount), 0)
+    const despesas = items.filter((t) => t.type === 'Despesa').reduce((s, t) => s + Number(t.amount), 0)
+    return {
+      name,
+      receitas,
+      despesas,
+      saldo: receitas - despesas,
+      items: items.map((t) => ({ date: t.date, type: t.type, amount: Number(t.amount), who: t.member?.name || (t.observation || '').replace(/^Extrato PagBank - |^Confraternização - /, '') }))
+        .sort((a, b) => a.date.localeCompare(b.date))
+    }
+  }).sort((a, b) => a.name.localeCompare(b.name))
+}
+
 // Dízimo por membro em um mês de referência (competency; cai no mês da data se vazio).
 // Para o histórico impresso de cada membro.
 export async function tithesByMemberMonth(ym) {
